@@ -1,65 +1,145 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useCallback, useEffect } from "react";
+import EntryForm from "@/components/EntryForm";
+import HistoryPanel from "@/components/HistoryPanel";
+import TemplatePanel from "@/components/TemplatePanel";
+import {
+  addEntry,
+  addTemplate,
+  getMasterItems,
+  getSetting,
+} from "@/lib/db";
+import {
+  todayString,
+  DEFAULT_CATEGORIES,
+  DEFAULT_TAXES,
+  DEFAULT_DEPARTMENTS,
+  DEFAULT_SETTINGS,
+} from "@/lib/defaults";
+import { setMasterItems, setSetting } from "@/lib/db";
+import type { EntryFormValues, AppSettings } from "@/types";
+
+export default function QuickAddPage() {
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [formValues, setFormValues] = useState<Partial<EntryFormValues> | undefined>(undefined);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // 初回: マスタが空ならデフォルトをシード
+  useEffect(() => {
+    async function seed() {
+      const cats = await getMasterItems("categories");
+      if (cats.length === 0) {
+        await setMasterItems("categories", DEFAULT_CATEGORIES);
+      }
+      const txs = await getMasterItems("taxes");
+      if (txs.length === 0) {
+        await setMasterItems("taxes", DEFAULT_TAXES);
+      }
+      const depts = await getMasterItems("departments");
+      if (depts.length === 0 && DEFAULT_DEPARTMENTS.length > 0) {
+        await setMasterItems("departments", DEFAULT_DEPARTMENTS);
+      }
+      const settings = await getSetting<AppSettings>("appSettings");
+      if (!settings) {
+        await setSetting("appSettings", DEFAULT_SETTINGS);
+      }
+    }
+    seed();
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  const handleSave = useCallback(
+    async (values: EntryFormValues) => {
+      // マスタからラベルを解決
+      const [cats, txs, depts] = await Promise.all([
+        getMasterItems("categories"),
+        getMasterItems("taxes"),
+        getMasterItems("departments"),
+      ]);
+
+      const id = crypto.randomUUID();
+      const now = Date.now();
+
+      await addEntry({
+        id,
+        date: values.date,
+        visitTo: values.visitTo,
+        payeeContent: values.payeeContent,
+        amount: values.amount,
+        categoryId: values.categoryId || undefined,
+        categoryLabel: cats.find((c) => c.id === values.categoryId)?.label,
+        taxId: values.taxId || undefined,
+        taxLabel: txs.find((t) => t.id === values.taxId)?.label,
+        deptId: values.deptId || undefined,
+        deptLabel: depts.find((d) => d.id === values.deptId)?.label,
+        preApprovalNo: values.preApprovalNo || undefined,
+        memo: values.memo || undefined,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      // テンプレ保存
+      if (values.saveAsTemplate) {
+        const templateName =
+          values.templateName?.trim() ||
+          `${values.visitTo} — ${values.payeeContent}`;
+
+        await addTemplate({
+          id: crypto.randomUUID(),
+          name: templateName,
+          pinned: false,
+          defaults: {
+            date: todayString(),
+            visitTo: values.visitTo,
+            payeeContent: values.payeeContent,
+            amount: values.amount,
+            categoryId: values.categoryId || undefined,
+            categoryLabel: cats.find((c) => c.id === values.categoryId)?.label,
+            taxId: values.taxId || undefined,
+            taxLabel: txs.find((t) => t.id === values.taxId)?.label,
+            deptId: values.deptId || undefined,
+            deptLabel: depts.find((d) => d.id === values.deptId)?.label,
+            preApprovalNo: values.preApprovalNo || undefined,
+            memo: values.memo || undefined,
+          },
+          usageCount: 0,
+          lastUsedAt: now,
+        });
+      }
+
+      setRefreshKey((k) => k + 1);
+      showToast("保存しました ✓");
+    },
+    [],
+  );
+
+  const handleApply = useCallback((values: Partial<EntryFormValues>) => {
+    setFormValues({ ...values, date: todayString() });
+  }, []);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="page-content" style={{ padding: "0 16px 24px" }}>
+      <div className="page-header">
+        <h1 className="page-title">交通費を記録</h1>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <EntryForm
+          key={refreshKey}
+          initialValues={formValues}
+          onSave={handleSave}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <HistoryPanel onApply={handleApply} refreshKey={refreshKey} />
+        <TemplatePanel onApply={handleApply} refreshKey={refreshKey} />
+      </div>
+
+      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }
