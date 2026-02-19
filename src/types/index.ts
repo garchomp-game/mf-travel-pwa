@@ -15,7 +15,7 @@ export interface Entry {
     date: string; // YYYY-MM-DD
     visitTo: string;
     payeeContent: string;
-    amount: number;
+    roundTrip: boolean;
     categoryId?: string;
     categoryLabel?: string;
     taxId?: string;
@@ -81,7 +81,7 @@ export interface EntryFormValues {
     date: string;
     visitTo: string;
     payeeContent: string;
-    amount: number;
+    roundTrip: boolean;
     categoryId?: string;
     taxId?: string;
     deptId?: string;

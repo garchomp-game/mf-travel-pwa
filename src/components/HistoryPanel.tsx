@@ -15,7 +15,7 @@ interface HistoryPanelProps {
 interface FrequencyItem {
     visitTo: string;
     payeeContent: string;
-    amount: number;
+    roundTrip: boolean;
     count: number;
     categoryId?: string;
     taxId?: string;
@@ -47,13 +47,13 @@ export default function HistoryPanel({ onApply, refreshKey = 0 }: HistoryPanelPr
             const existing = map.get(key);
             if (existing) {
                 existing.count++;
-                // 最新の金額を採用
-                existing.amount = e.amount;
+                // 最新の往復設定を採用
+                existing.roundTrip = e.roundTrip;
             } else {
                 map.set(key, {
                     visitTo: e.visitTo,
                     payeeContent: e.payeeContent,
-                    amount: e.amount,
+                    roundTrip: e.roundTrip,
                     count: 1,
                     categoryId: e.categoryId,
                     taxId: e.taxId,
@@ -70,7 +70,7 @@ export default function HistoryPanel({ onApply, refreshKey = 0 }: HistoryPanelPr
         onApply({
             visitTo: entry.visitTo,
             payeeContent: entry.payeeContent,
-            amount: entry.amount,
+            roundTrip: entry.roundTrip,
             categoryId: entry.categoryId,
             taxId: entry.taxId,
             deptId: entry.deptId,
@@ -131,9 +131,11 @@ export default function HistoryPanel({ onApply, refreshKey = 0 }: HistoryPanelPr
                             <span className="truncate" style={{ flex: 1 }}>
                                 {e.visitTo} — {e.payeeContent}
                             </span>
-                            <span style={{ fontWeight: 600, marginLeft: "8px", whiteSpace: "nowrap" }}>
-                                ¥{e.amount.toLocaleString()}
-                            </span>
+                            {e.roundTrip && (
+                                <span style={{ fontSize: "0.6875rem", color: "var(--primary)", marginLeft: "6px", whiteSpace: "nowrap" }}>
+                                    🔄 往復
+                                </span>
+                            )}
                         </button>
                     ))}
 
@@ -158,7 +160,8 @@ export default function HistoryPanel({ onApply, refreshKey = 0 }: HistoryPanelPr
                                 {item.visitTo} — {item.payeeContent}
                             </span>
                             <span style={{ color: "var(--text-muted)", marginLeft: "8px", whiteSpace: "nowrap" }}>
-                                {item.count}回 · ¥{item.amount.toLocaleString()}
+                                {item.count}回
+                                {item.roundTrip && " 🔄"}
                             </span>
                         </button>
                     ))}

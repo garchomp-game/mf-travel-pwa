@@ -11,7 +11,7 @@ const CSV_HEADERS = [
     "日付",
     "訪問先",
     "支払先・内容",
-    "金額",
+    "往復",
     "経費科目",
     "税区分",
     "費用負担部門",
@@ -25,7 +25,7 @@ function entryToRow(e: Entry): string[] {
         e.date,
         e.visitTo,
         e.payeeContent,
-        String(e.amount),
+        e.roundTrip ? "○" : "",
         e.categoryLabel ?? "",
         e.taxLabel ?? "",
         e.deptLabel ?? "",
@@ -64,7 +64,7 @@ export function exportCSV(entries: Entry[], filename?: string): void {
 
 /**
  * コピー用テキスト出力（1行=1明細）
- * 例: 2026/02/19 | 本社 | 成瀬→外苑前 | 1342 | 電車代 | 課税仕入10% | 未定チーム | メモ
+ * 例: 2026/02/19 | 本社 | 成瀬→外苑前 | 往復 | 電車代 | 課税仕入10%
  */
 export function entriesToCopyText(entries: Entry[]): string {
     const sorted = [...entries].sort((a, b) => {
@@ -79,7 +79,7 @@ export function entriesToCopyText(entries: Entry[]): string {
                 e.date.replace(/-/g, "/"),
                 e.visitTo,
                 e.payeeContent,
-                String(e.amount),
+                e.roundTrip ? "往復" : "片道",
                 e.categoryLabel ?? "",
                 e.taxLabel ?? "",
                 e.deptLabel ?? "",

@@ -33,7 +33,7 @@ export default function TemplatePanel({ onApply, refreshKey = 0 }: TemplatePanel
         onApply({
             visitTo: tpl.defaults.visitTo ?? "",
             payeeContent: tpl.defaults.payeeContent ?? "",
-            amount: tpl.defaults.amount ?? (undefined as unknown as number),
+            roundTrip: tpl.defaults.roundTrip ?? false,
             categoryId: tpl.defaults.categoryId ?? "",
             taxId: tpl.defaults.taxId ?? "",
             deptId: tpl.defaults.deptId ?? "",

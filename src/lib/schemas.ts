@@ -13,9 +13,7 @@ export const entrySchema = z.object({
         .regex(/^\d{4}-\d{2}-\d{2}$/, "日付の形式が正しくありません"),
     visitTo: z.string().min(1, "訪問先は必須です"),
     payeeContent: z.string().min(1, "支払先・内容は必須です"),
-    amount: z
-        .number({ message: "金額は必須です" })
-        .positive("金額は正の数を入力してください"),
+    roundTrip: z.boolean(),
     categoryId: z.string().optional(),
     taxId: z.string().optional(),
     deptId: z.string().optional(),

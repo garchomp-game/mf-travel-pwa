@@ -35,6 +35,7 @@ export default function EntryForm({
         handleSubmit,
         reset,
         setValue,
+        watch,
         formState: { errors, isSubmitting },
     } = useForm<EntryFormValues>({
         resolver: zodResolver(entrySchema),
@@ -42,7 +43,7 @@ export default function EntryForm({
             date: todayString(),
             visitTo: "",
             payeeContent: "",
-            amount: undefined as unknown as number,
+            roundTrip: false,
             categoryId: "",
             taxId: "",
             deptId: "",
@@ -53,6 +54,8 @@ export default function EntryForm({
             ...initialValues,
         },
     });
+
+    const roundTrip = watch("roundTrip");
 
     // マスタ読み込み
     useEffect(() => {
@@ -90,7 +93,7 @@ export default function EntryForm({
                 date: todayString(),
                 visitTo: "",
                 payeeContent: "",
-                amount: undefined as unknown as number,
+                roundTrip: false,
                 categoryId: "",
                 taxId: "",
                 deptId: "",
@@ -155,22 +158,16 @@ export default function EntryForm({
                     )}
                 </div>
 
-                {/* 合計金額 */}
+                {/* 往復トグル */}
                 <div>
-                    <label htmlFor="amount" className="form-label">
-                        合計金額 <span style={{ color: "var(--danger)" }}>*</span>
-                    </label>
-                    <input
-                        id="amount"
-                        type="number"
-                        className="form-input"
-                        placeholder="0"
-                        inputMode="numeric"
-                        {...register("amount", { valueAsNumber: true })}
-                    />
-                    {errors.amount && (
-                        <p className="form-error">{errors.amount.message}</p>
-                    )}
+                    <button
+                        type="button"
+                        className={`chip ${roundTrip ? "chip-active" : ""}`}
+                        onClick={() => setValue("roundTrip", !roundTrip)}
+                        id="round-trip-toggle"
+                    >
+                        🔄 往復
+                    </button>
                 </div>
 
                 {/* 詳細（折りたたみ） */}

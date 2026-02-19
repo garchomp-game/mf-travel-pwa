@@ -4,6 +4,18 @@ import { useState, useCallback, useEffect } from "react";
 import EntryForm from "@/components/EntryForm";
 import HistoryPanel from "@/components/HistoryPanel";
 import TemplatePanel from "@/components/TemplatePanel";
+
+/** crypto.randomUUID のフォールバック（非セキュアコンテキスト対応） */
+function generateId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // fallback: random hex
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
 import {
   addEntry,
   addTemplate,
@@ -62,7 +74,7 @@ export default function QuickAddPage() {
         getMasterItems("departments"),
       ]);
 
-      const id = crypto.randomUUID();
+      const id = generateId();
       const now = Date.now();
 
       await addEntry({
@@ -70,7 +82,7 @@ export default function QuickAddPage() {
         date: values.date,
         visitTo: values.visitTo,
         payeeContent: values.payeeContent,
-        amount: values.amount,
+        roundTrip: values.roundTrip,
         categoryId: values.categoryId || undefined,
         categoryLabel: cats.find((c) => c.id === values.categoryId)?.label,
         taxId: values.taxId || undefined,
@@ -90,14 +102,14 @@ export default function QuickAddPage() {
           `${values.visitTo} — ${values.payeeContent}`;
 
         await addTemplate({
-          id: crypto.randomUUID(),
+          id: generateId(),
           name: templateName,
           pinned: false,
           defaults: {
             date: todayString(),
             visitTo: values.visitTo,
             payeeContent: values.payeeContent,
-            amount: values.amount,
+            roundTrip: values.roundTrip,
             categoryId: values.categoryId || undefined,
             categoryLabel: cats.find((c) => c.id === values.categoryId)?.label,
             taxId: values.taxId || undefined,
